@@ -133,4 +133,5 @@ All Word document styling, logo path, contact details, and compliance footer wor
 - **Subprocess logging.** `src/server.py` writes `llama-server` output to `logs/llama_server.log` rather than `subprocess.PIPE` to avoid deadlocks when the pipe buffer fills on long runs.
 - **Multi-account PDFs.** `src/auditor.py` groups transactions by `source_file`. If a single PDF concatenates two separate accounts, expect a balance-mismatch warning at the transition between them.
 - **Hardware throughput.** On integrated graphics (tested on Intel Core Ultra Meteor Lake iGPU via Mesa Vulkan), expect slow runs (~2–3 minutes per page). Discrete Intel Arc GPUs have much higher memory bandwidth and run substantially faster; verify `llama-server --list-devices` picks the discrete card if the host also has an iGPU, and check `logs/llama_server.log` for full layer offloading.
-- **Drag-and-
+- **Drag-and-drop paths.** Full disk paths on drop rely on `pywebview`'s `pywebviewFullPath` (supported on Windows WebView2). On Linux/WebKitGTK builds where that isn't exposed, use **Browse Files…**.
+- **Repository hygiene.** `.gitignore` blocks `bin/`, `.venv/`, `logs/`, `output/`, `*.docx`, `*.pdf`, and image extensions (with `!assets/dsg_logo.png`). Double-check before committing anything that contains client statements.
