@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.py[cod]
+logs/
+output/
+*.docx
+
+# Local llama.cpp binaries & multi-GB GGUF weights
+bin/
+
+# Never commit real or sample client statements
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.webp
+!assets/dsg_logo.png

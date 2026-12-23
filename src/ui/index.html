@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DSG Home Finance — Bank Statement Tool</title>
+  <style>
+    :root {
+      --charcoal: #1d1d1f;
+      --charcoal-soft: #2c2c30;
+      --pink: #f29cb0;
+      --pink-dark: #c95f7a;
+      --pink-soft: #fdf2f5;
+      --bg: #f6f6f7;
+      --card: #ffffff;
+      --border: #e2e2e6;
+      --border-strong: #c8c8d0;
+      --text: #232326;
+      --muted: #5c5c64;
+      --ok-bg: #ecfdf3;
+      --ok-text: #166534;
+      --warn-bg: #fffbeb;
+      --warn-border: #f59e0b;
+      --warn-text: #92400e;
+      --err-bg: #fef2f2;
+      --err-border: #dc2626;
+      --err-text: #991b1b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* Header */
+    .masthead {
+      background: var(--charcoal);
+      border-bottom: 3px solid var(--pink);
+      padding: 16px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand img {
+      height: 36px;
+      width: auto;
+      display: block;
+    }
+
+    .brand-wordmark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--pink);
+      letter-spacing: 0.02em;
+    }
+
+    .brand-divider {
+      width: 1px;
+      height: 28px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .brand-subtitle {
+      font-family: Georgia, "Times New Roman", serif;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .brand-caption {
+      color: #c8c8d0;
+      font-size: 11.5px;
+      margin: 2px 0 0;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.09);
+      color: #e4e4e7;
+      white-space: nowrap;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fbbf24;
+    }
+
+    .status-pill.ready .status-dot { background: #22c55e; }
+    .status-pill.error .status-dot { background: #ef4444; }
+    .status-pill.loading .status-dot {
+      background: var(--pink);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Main Workspace */
+    .container {
+      width: 100%;
+      max-width: 880px;
+      margin: 24px auto;
+      padding: 0 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 24px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .drop-zone {
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 30px 20px;
+      text-align: center;
+      background: #fafafa;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .drop-zone:hover,
+    .drop-zone.dragover {
+      border-color: var(--pink-dark);
+      background: var(--pink-soft);
+    }
+
+    .drop-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--charcoal);
+      margin: 0 0 4px;
+    }
+
+    .drop-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--charcoal);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-outline:hover { border-color: var(--charcoal); }
+
+    /* File list */
+    .file-list {
+      margin: 14px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      font-size: 13px;
+    }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: var(--charcoal);
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .badge.img {
+      background: var(--pink-soft);
+      color: var(--pink-dark);
+      border: 1px solid var(--pink);
+    }
+
+    .file-name {
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .file-size {
+      color: var(--muted);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .remove-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .remove-btn:hover { background: var(--border); color: var(--charcoal); }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 180px;
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--charcoal);
+      margin-bottom: 6px;
+    }
+
+    .opt { color: var(--muted); font-weight: 400; }
+
+    input[type="text"],
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      font-size: 13.5px;
+      color: var(--text);
+      background: #ffffff;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--pink-dark);
+      box-shadow: 0 0 0 3px rgba(242, 156, 176, 0.25);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .privacy-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .btn-primary {
+      padding: 11px 22px;
+      border: none;
+      border-radius: 8px;
+      background: var(--charcoal);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid var(--pink);
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--charcoal-soft); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-pink {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      background: var(--pink-dark);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-pink:hover { filter: brightness(0.95); }
+
+    /* Progress & Alerts */
+    .hidden { display: none !important; }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+
+    .progress-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--pink), var(--pink-dark));
+      transition: width 0.25s ease;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .alert {
+      border-radius: 9px;
+      padding: 12px 15px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      border-left: 4px solid;
+      user-select: text;
+    }
+
+    .alert.warn {
+      background: var(--warn-bg);
+      border-color: var(--warn-border);
+      color: var(--warn-text);
+    }
+
+    .alert.error {
+      background: var(--err-bg);
+      border-color: var(--err-border);
+      color: var(--err-text);
+      white-space: pre-wrap;
+    }
+
+    .alert.info {
+      background: var(--pink-soft);
+      border-color: var(--pink-dark);
+      color: var(--charcoal);
+    }
+
+    .alert ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    /* Results */
+    .result-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      color: var(--charcoal);
+      margin: 0 0 12px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .kpi {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--pink);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+
+    .kpi-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kpi-value {
+      font-size: 17px;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--charcoal);
+    }
+
+    .kpi-value.in { color: var(--ok-text); }
+    .kpi-value.out { color: var(--err-text); }
+
+    .result-path {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 10px 0 14px;
+      word-break: break-all;
+      user-select: text;
+    }
+
+    .result-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 24px 16px;
+    }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand">
+      __LOGO_HTML__
+      <div class="brand-divider"></div>
+      <div>
+        <h1 class="brand-subtitle">Statement Explanations Tool</h1>
+        <p class="brand-caption">Local offline processing &middot; Nothing leaves this computer</p>
+      </div>
+    </div>
+    <div id="server-pill" class="status-pill loading">
+      <span class="status-dot"></span>
+      <span id="server-pill-text">Starting AI engine&hellip;</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="toast" class="alert info hidden"></div>
+    <div id="error-box" class="alert error hidden"></div>
+
+    <section class="card">
+      <div id="drop-zone" class="drop-zone">
+        <p class="drop-title">Drop bank statements here</p>
+        <p class="drop-sub">PDF statements or scanned photos (.pdf, .png, .jpg, .webp)</p>
+        <button id="browse-btn" type="button" class="btn-outline">Browse Files&hellip;</button>
+      </div>
+
+      <ul id="file-list" class="file-list hidden"></ul>
+
+      <div class="form-grid">
+        <div>
+          <label for="client-name">Client Name <span class="opt">(optional — printed on document header)</span></label>
+          <input id="client-name" type="text" placeholder="e.g. Mr D. Clarke" />
+        </div>
+        <div>
+          <label for="threshold">Flag Threshold (£)</label>
+          <input id="threshold" type="number" step="0.01" min="0" value="500.00" />
+        </div>
+      </div>
+
+      <div class="actions">
+        <span class="privacy-note">All parsing and checks run locally on your graphics card.</span>
+        <button id="run-btn" type="button" class="btn-primary" disabled>
+          Generate Word Document
+        </button>
+      </div>
+    </section>
+
+    <section id="progress-card" class="card hidden">
+      <div class="progress-header">
+        <strong id="progress-msg">Preparing statements&hellip;</strong>
+        <span id="progress-pct">0%</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+      <div class="progress-meta">
+        <span id="progress-elapsed">Elapsed: 0s</span>
+        <button id="cancel-btn" type="button" class="btn-outline">Cancel</button>
+      </div>
+    </section>
+
+    <section id="result-card" class="card hidden">
+      <h2 class="result-title">Document Ready</h2>
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Items to Explain</div>
+          <div id="kpi-flagged" class="kpi-value">0</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Flagged In</div>
+          <div id="kpi-in" class="kpi-value in">£0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Total Flagged Out</div>
+          <div id="kpi-out" class="kpi-value out">£0.00</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Time Taken</div>
+          <div id="kpi-time" class="kpi-value">0s</div>
+        </div>
+      </div>
+
+      <div id="warnings-box" class="alert warn hidden"></div>
+      <p id="result-path" class="result-path"></p>
+
+      <div class="result-buttons">
+        <button id="open-doc-btn" type="button" class="btn-pink">Open Word Document</button>
+        <button id="open-folder-btn" type="button" class="btn-outline">Open Containing Folder</button>
+        <button id="reset-btn" type="button" class="btn-outline">Start New Batch</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    DSG Home Finance &middot; Internal Adviser Utility &middot; Zero external AI or cloud uploads
+  </footer>
+
+  <script>
+    const state = {
+      files: [],        // { path, name, ext, size_label }
+      serverReady: false,
+      running: false,
+      outputPath: "",
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function showToast(msg) {
+      const box = el("toast");
+      if (!msg) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.textContent = msg;
+      box.classList.remove("hidden");
+      setTimeout(() => box.classList.add("hidden"), 5000);
+    }
+
+    function showError(msg) {
+      const box = el("error-box");
+      if (!msg) {
+        box.classList.add("hidden");
+        box.textContent = "";
+        return;
+      }
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function setServerStatus(status, detail) {
+      const pill = el("server-pill");
+      const text = el("server-pill-text");
+      pill.classList.remove("loading", "ready", "error");
+
+      if (status === "ready") {
+        state.serverReady = true;
+        pill.classList.add("ready");
+        text.textContent = detail || "AI Engine Ready (Offline)";
+      } else if (status === "error") {
+        state.serverReady = false;
+        pill.classList.add("error");
+        text.textContent = "AI Engine Error";
+        if (detail) showError(detail);
+      } else {
+        state.serverReady = false;
+        pill.classList.add("loading");
+        text.textContent = detail || "Starting AI engine...";
+      }
+      updateRunButton();
+    }
+
+    function updateRunButton() {
+      el("run-btn").disabled = !state.serverReady || state.running || state.files.length === 0;
+    }
+
+    function addFiles(incoming) {
+      const existing = new Set(state.files.map((f) => f.path));
+      let added = 0;
+      for (const f of incoming || []) {
+        if (f && f.path && !existing.has(f.path)) {
+          state.files.push(f);
+          existing.add(f.path);
+          added++;
+        }
+      }
+      if (added > 0) renderFiles();
+    }
+
+    function removeFile(path) {
+      state.files = state.files.filter((f) => f.path !== path);
+      renderFiles();
+    }
+
+    function renderFiles() {
+      const list = el("file-list");
+      if (state.files.length === 0) {
+        list.classList.add("hidden");
+        list.innerHTML = "";
+      } else {
+        list.classList.remove("hidden");
+        list.innerHTML = state.files.map((f) => {
+          const isPdf = f.ext === ".pdf";
+          const badgeClass = isPdf ? "badge" : "badge img";
+          const badgeText = isPdf ? "PDF" : f.ext.replace(".", "").toUpperCase();
+          return `
+            <li class="file-item">
+              <div class="file-meta">
+                <span class="${badgeClass}">${escapeHtml(badgeText)}</span>
+                <span class="file-name" title="${escapeHtml(f.path)}">${escapeHtml(f.name)}</span>
+                <span class="file-size">${escapeHtml(f.size_label)}</span>
+              </div>
+              <button type="button" class="remove-btn" data-path="${escapeHtml(f.path)}" title="Remove">&times;</button>
+            </li>`;
+        }).join("");
+
+        list.querySelectorAll(".remove-btn").forEach((btn) => {
+          btn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (!state.running) removeFile(btn.dataset.path);
+          });
+        });
+      }
+      updateRunButton();
+    }
+
+    function setRunning(flag) {
+      state.running = flag;
+      el("browse-btn").disabled = flag;
+      el("client-name").disabled = flag;
+      el("threshold").disabled = flag;
+      el("progress-card").classList.toggle("hidden", !flag);
+      if (flag) {
+        el("result-card").classList.add("hidden");
+        showError("");
+        el("progress-fill").style.width = "2%";
+        el("progress-pct").textContent = "0%";
+        el("progress-msg").textContent = "Starting...";
+        el("progress-elapsed").textContent = "Elapsed: 0s";
+      }
+      updateRunButton();
+    }
+
+    function renderResult(data) {
+      state.outputPath = data.output_path;
+      el("kpi-flagged").textContent = String(data.flagged_count);
+      el("kpi-in").textContent = `£${data.flagged_in}`;
+      el("kpi-out").textContent = `£${data.flagged_out}`;
+      el("kpi-time").textContent = `${data.elapsed_s}s`;
+      el("result-path").textContent = `Saved to: ${data.output_path}  (${data.text_pages} text page(s), ${data.image_pages} image page(s))`;
+
+      const warnBox = el("warnings-box");
+      if (data.warnings && data.warnings.length > 0) {
+        const items = data.warnings
+          .map((w) => `<li><strong>${escapeHtml(w.source_file)} (p.${w.page_number}):</strong> ${escapeHtml(w.reason)}</li>`)
+          .join("");
+        warnBox.innerHTML = `<strong>Please double-check before sending to the client:</strong><ul>${items}</ul>`;
+        warnBox.classList.remove("hidden");
+      } else {
+        warnBox.classList.add("hidden");
+        warnBox.innerHTML = "";
+      }
+      el("result-card").classList.remove("hidden");
+    }
+
+    // Event receiver called from Python controller
+    window.__onAppEvent = function (ev) {
+      if (!ev || !ev.type) return;
+      if (ev.type === "server_status") {
+        setServerStatus(ev.status, ev.detail);
+      } else if (ev.type === "files_dropped") {
+        if (!state.running) addFiles(ev.files);
+      } else if (ev.type === "toast") {
+        showToast(ev.message);
+      } else if (ev.type === "progress") {
+        el("progress-msg").textContent = ev.message;
+        el("progress-pct").textContent = `${ev.percent}%`;
+        el("progress-fill").style.width = `${ev.percent}%`;
+        el("progress-elapsed").textContent = `Elapsed: ${ev.elapsed_s}s`;
+      } else if (ev.type === "complete") {
+        setRunning(false);
+        renderResult(ev);
+      } else if (ev.type === "cancelled") {
+        setRunning(false);
+        showToast("Batch cancelled.");
+      } else if (ev.type === "error") {
+        setRunning(false);
+        showError(ev.message);
+      }
+    };
+
+    // Pure visual highlight for drag-and-drop; real path capture happens in Python DOM handler
+    const dropZone = el("drop-zone");
+    ["dragenter", "dragover"].forEach((name) => {
+      dropZone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+      });
+    });
+    ["dragleave", "drop"].forEach((name) => {
+      dropZone.addEventListener(name, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("dragover");
+      });
+    });
+
+    async function pickFiles() {
+      if (state.running || !window.pywebview) return;
+      const picked = await window.pywebview.api.pick_files();
+      if (picked && picked.length > 0) addFiles(picked);
+    }
+
+    dropZone.addEventListener("click", pickFiles);
+    el("browse-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      pickFiles();
+    });
+
+    el("run-btn").addEventListener("click", async () => {
+      if (!window.pywebview || state.running || state.files.length === 0) return;
+      const clientName = el("client-name").value.trim();
+      const thresholdVal = el("threshold").value.trim() || "500.00";
+      setRunning(true);
+      const res = await window.pywebview.api.start_run(
+        state.files.map((f) => f.path),
+        clientName,
+        thresholdVal
+      );
+      if (res && !res.ok) {
+        setRunning(false);
+        showError(res.error || "Could not start batch.");
+      }
+    });
+
+    el("cancel-btn").addEventListener("click", () => {
+      if (window.pywebview) window.pywebview.api.cancel_run();
+    });
+
+    el("open-doc-btn").addEventListener("click", () => {
+      if (window.pywebview && state.outputPath) window.pywebview.api.open_document(state.outputPath);
+    });
+
+    el("open-folder-btn").addEventListener("click", () => {
+      if (window.pywebview && state.outputPath) window.pywebview.api.open_output_folder(state.outputPath);
+    });
+
+    el("reset-btn").addEventListener("click", () => {
+      state.files = [];
+      state.outputPath = "";
+      el("client-name").value = "";
+      el("result-card").classList.add("hidden");
+      showError("");
+      renderFiles();
+    });
+
+    window.addEventListener("pywebviewready", async () => {
+      const init = await window.pywebview.api.get_initial_state();
+      if (init) setServerStatus(init.server_status, init.server_detail);
+    });
+  </script>
+</body>
+</html>
